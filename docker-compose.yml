@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: testrail_db
+    restart: always
+    environment:
+      POSTGRES_USER: testrail_user
+      POSTGRES_PASSWORD: testrail_password
+      POSTGRES_DB: testrail_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    container_name: testrail_backend
+    restart: always
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://testrail_user:testrail_password@db:5432/testrail_db
+      SECRET_KEY: change_this_to_a_secure_random_key_in_production
+      EMAIL_PROVIDER: mock
+      CORS_ORIGINS: http://localhost:5173,http://localhost:3000
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    container_name: testrail_frontend
+    restart: always
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000/api
+
+volumes:
+  postgres_data:
